@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Brand;
 use App\Models\Category;
+use App\Models\ContactLens;
 use App\Models\Product;
 use Illuminate\Http\Response;
 
@@ -29,6 +30,17 @@ class SitemapController extends Controller
 
         for ($page = 1; $page <= $productFiles; $page++) {
             $sitemaps[] = url('/products-' . $page . '.xml');
+        }
+
+        $lensCount = ContactLens::query()
+            ->where('is_active', true)
+            ->where('seo_noindex', false)
+            ->whereNotNull('slug')
+            ->where('slug', '!=', '')
+            ->count();
+
+        if ($lensCount > 0) {
+            $sitemaps[] = url('/lenses.xml');
         }
 
         return response()
@@ -95,6 +107,21 @@ class SitemapController extends Controller
 
         return response()
             ->view('sitemap-xml.products', compact('products'))
+            ->header('Content-Type', 'application/xml; charset=UTF-8');
+    }
+
+    public function lenses(): Response
+    {
+        $lenses = ContactLens::query()
+            ->where('is_active', true)
+            ->where('seo_noindex', false)
+            ->whereNotNull('slug')
+            ->where('slug', '!=', '')
+            ->orderBy('id')
+            ->get(['id', 'slug', 'canonical_url', 'updated_at']);
+
+        return response()
+            ->view('sitemap-xml.lenses', compact('lenses'))
             ->header('Content-Type', 'application/xml; charset=UTF-8');
     }
 }

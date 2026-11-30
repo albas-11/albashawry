@@ -3,6 +3,7 @@
 
 
 return [
+    'Eye Exam Appointments' => 'مواعيد فحص النظر',
     'Pixels' => 'البيكسلات',
     // Navigation
     'ADD TO CART' => 'أضف إلى السلة',

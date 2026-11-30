@@ -105,6 +105,10 @@ Route::get('/api/stores', [StoreController::class, 'getStoresJson'])->name('stor
 // Free eye-exam booking (enregistré dès la confirmation dans la modale produit)
 Route::post('/eye-exam-bookings', [EyeExamBookingController::class, 'store'])->name('eye-exam-bookings.store');
 
+// Standalone eye test booking page (/eye-exam): saves into eye_exam_appointments
+Route::get('/eye-exam', [\App\Http\Controllers\EyeExamPageController::class, 'index'])->name('eye-exam.page');
+Route::post('/eye-exam', [\App\Http\Controllers\EyeExamPageController::class, 'store'])->middleware('throttle:10,1')->name('eye-exam.submit');
+
 // Cart
 Route::prefix('cart')->name('cart.')->group(function () {
     Route::get('/', [CartController::class, 'index'])->name('index');
@@ -361,6 +365,13 @@ Route::middleware(['auth', 'role:Admin|User'])->prefix('admin')->name('admin.')-
         Route::delete('/{booking}', [AdminEyeExamBooking::class, 'destroy'])->name('destroy');
     });
 
+    // Eye exam appointments (standalone /eye-exam page)
+    Route::middleware(['permission:view_orders'])->prefix('eye-exam-appointments')->name('eye-exam-appointments.')->group(function () {
+        Route::get('/', [\App\Http\Controllers\Admin\EyeExamAppointmentController::class, 'index'])->name('index');
+        Route::post('/{appointment}/status', [\App\Http\Controllers\Admin\EyeExamAppointmentController::class, 'updateStatus'])->name('update-status');
+        Route::delete('/{appointment}', [\App\Http\Controllers\Admin\EyeExamAppointmentController::class, 'destroy'])->name('destroy');
+    });
+
     Route::middleware(['role:Admin'])->prefix('shipping/oto')->name('oto.')->group(function () {
         Route::post('/orders/{order}/shipment', [OtoShippingController::class, 'createShipment'])
             ->name('createShipment');
@@ -413,6 +424,9 @@ Route::get('/categories.xml', [\App\Http\Controllers\SitemapController::class, '
 
 Route::get('/brands.xml', [\App\Http\Controllers\SitemapController::class, 'brands'])
     ->name('sitemap.brands');
+
+Route::get('/lenses.xml', [\App\Http\Controllers\SitemapController::class, 'lenses'])
+    ->name('sitemap.lenses');
 
 Route::get('/products-{page}.xml', [\App\Http\Controllers\SitemapController::class, 'products'])
     ->whereNumber('page')

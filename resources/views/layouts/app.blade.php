@@ -226,6 +226,22 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe>
                         </span>
                     </a>
 
+                    {{-- Book an eye test (standalone booking page) --}}
+                    <a href="{{ route('eye-exam.page') }}"
+                        class="group flex items-center gap-2 px-6 py-2 sm:py-3 rounded-full border-2 border-[#2E3192] bg-white text-[#2E3192] font-medium transition-all duration-300 hover:bg-[#2E3192] hover:text-white hover:shadow-lg hover:shadow-indigo-200 active:scale-95 w-full sm:w-auto justify-center">
+
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+                            class="transition-transform duration-300 group-hover:-translate-y-1">
+                            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+                            <circle cx="12" cy="12" r="3" />
+                        </svg>
+
+                        <span class="relative">
+                            {{ __('eyeexam.nav_book') }}
+                        </span>
+                    </a>
+
                     <div class="relative inline-block text-left" id="lang-dropdown-container">
                         <button onclick="toggleLangMenu()"
                             class="flex items-center gap-2 px-4 py-2 border-none rounded-2xl bg-gray-50 text-gray-700 font-bold text-sm hover:bg-gray-100 transition-all active:scale-95 shadow-sm">
@@ -285,6 +301,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe>
                 class="md:hidden border-t border-gray-100 px-4 py-2 space-y-2 bg-white w-full absolute z-50 shadow-lg left-0 top-full max-h-[85vh] overflow-y-auto">
 
                 <a href="{{ route('home') }}" class="block py-2 font-medium text-gray-700">@lang('message.Home')</a>
+                <a href="{{ route('eye-exam.page') }}" class="block py-2 font-bold text-[#2E3192]">{{ __('eyeexam.nav_book') }}</a>
                 <div x-data="{ expanded: false }" class="border-b border-gray-100">
                     <button @click="expanded = !expanded"
                         class="flex justify-between items-center w-full py-2 font-medium text-gray-700">

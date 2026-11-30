@@ -43,6 +43,15 @@
                     </div>
 
                     <div class="mb-3">
+                        <label class="form-label">@lang('message.SKU')</label>
+                        <input type="text" name="sku" value="{{ old('sku') }}" maxlength="100"
+                            class="form-control @error('sku') is-invalid @enderror">
+                        @error('sku')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="mb-3">
                         <label class="form-label">@lang('admin.Description (EN)') </label>
                         <textarea name="description[fr]" rows="4" class="form-control @error('description.fr') is-invalid @enderror">{{ old('description.fr') }}</textarea>
                         @error('description.fr')
@@ -112,6 +121,9 @@
                         <small class="text-muted">@lang('admin.You can upload multiple images. The first image will be the primary.')</small>
                     </div>
                 </div>
+
+
+                @include('admin.contact-lenses._seo')
 
             </div>
 

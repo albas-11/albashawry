@@ -15,7 +15,7 @@
                     <i class="far fa-heart"></i>
                 </button>
             @endauth
-            <a href="{{ route('products.show_lenses', $lens) }}"
+            <a href="{{ $lens->public_url }}"
                 class="bg-white p-2 rounded-full shadow-md hover:bg-black hover:text-white transition-colors duration-300 flex items-center justify-center"
                >
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -28,7 +28,7 @@
 
         </div>
 
-        <a href="{{ route('products.show_lenses', $lens) }}" class="w-full h-full block">
+        <a href="{{ $lens->public_url }}" class="w-full h-full block">
             @php
                 $allImages = collect();
                 if ($lens->primaryImage) {
@@ -76,7 +76,7 @@
     {{-- INFOS PRODUIT (Centrées) --}}
     <div class="py-4 text-center">
         <h3 class="font-medium text-gray-900 text-[13px] leading-tight max-w-[70%] mx-auto text-center">
-            <a href="{{ route('products.show_lenses', $lens) }}">
+            <a href="{{ $lens->public_url }}">
                 {{ $lens->getTranslation('name', app()->getLocale()) ?: $lens->getTranslation('name', 'fr') }}
             </a>
         </h3>

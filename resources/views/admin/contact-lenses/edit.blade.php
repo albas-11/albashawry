@@ -66,6 +66,15 @@
                     </div>
 
                     <div class="mb-3">
+                        <label class="form-label">@lang('message.SKU')</label>
+                        <input type="text" name="sku" value="{{ old('sku', $contact_lens->sku) }}" maxlength="100"
+                            class="form-control @error('sku') is-invalid @enderror">
+                        @error('sku')
+                            <div class="invalid-feedback">{{ $message }}</div>
+                        @enderror
+                    </div>
+
+                    <div class="mb-3">
                         <label class="form-label">@lang('admin.Description (EN)')</label>
                         <textarea name="description[fr]" rows="4" class="form-control @error('description.fr') is-invalid @enderror">{{ old('description.fr', $contact_lens->description['fr'] ?? '') }}</textarea>
                         @error('description.fr')
@@ -218,6 +227,9 @@
                         </small>
                     @endif
                 </div>
+
+
+                @include('admin.contact-lenses._seo', ['lens' => $contact_lens])
 
             </div>
 

@@ -47,8 +47,24 @@ class ContactLensFrontController extends Controller
         return view('products.contact-lenses', compact('lenses', 'brands'));
     }
 
-    public function show(ContactLens $contactLens)
+    public function show($contactLens)
     {
+        // Accepts the old id URLs or the SEO slug
+        $lens = ContactLens::query()
+            ->when(
+                is_numeric($contactLens),
+                fn($q) => $q->where('id', $contactLens),
+                fn($q) => $q->where('slug', $contactLens)
+            )
+            ->firstOrFail();
+
+        // Old id URL of a lens that now has a clean URL: permanent redirect (keeps SEO value)
+        if (is_numeric($contactLens) && $lens->slug) {
+            return redirect()->to($lens->public_url, 301);
+        }
+
+        $contactLens = $lens;
+
         abort_if(!$contactLens->is_active, 404);
 
         $contactLens->load([

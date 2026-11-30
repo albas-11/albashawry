@@ -1,5 +1,100 @@
 @extends('layouts.app')
 
+@php
+    $seoName = $contactLens->localizedName();
+    $seoTitle = $contactLens->metaTitle();
+    $seoDescription = $contactLens->metaDescription();
+    $seoCanonical = $contactLens->canonicalUrl();
+    $seoImage = $contactLens->getPrimaryImagePath() ? asset($contactLens->getPrimaryImagePath()) : null;
+    $seoSiteName = $globalSettings->site_name ?? 'AL Bashawri';
+@endphp
+
+@section('title', $seoTitle)
+@section('meta_description', $seoDescription)
+@section('canonical', $seoCanonical)
+
+@if ($contactLens->seo_noindex || !$contactLens->is_active)
+    @section('robots', 'noindex, follow')
+@endif
+
+@section('meta')
+    {{-- Open Graph --}}
+    <meta property="og:type" content="product">
+    <meta property="og:site_name" content="{{ $seoSiteName }}">
+    <meta property="og:title" content="{{ $seoTitle }}">
+    <meta property="og:description" content="{{ $seoDescription }}">
+    <meta property="og:url" content="{{ $seoCanonical }}">
+    <meta property="og:locale" content="{{ app()->getLocale() === 'ar' ? 'ar_SA' : 'en_US' }}">
+    @if ($seoImage)
+        <meta property="og:image" content="{{ $seoImage }}">
+    @endif
+    <meta property="product:price:amount" content="{{ $contactLens->final_price }}">
+    <meta property="product:price:currency" content="SAR">
+
+    {{-- Twitter --}}
+    <meta name="twitter:card" content="{{ $seoImage ? 'summary_large_image' : 'summary' }}">
+    <meta name="twitter:title" content="{{ $seoTitle }}">
+    <meta name="twitter:description" content="{{ $seoDescription }}">
+    @if ($seoImage)
+        <meta name="twitter:image" content="{{ $seoImage }}">
+    @endif
+
+    {{-- Structured data: Product --}}
+    @php
+        $schema = [
+            '@context' => 'https://schema.org',
+            '@type' => 'Product',
+            'name' => $seoName,
+            'description' => $seoDescription,
+            'url' => $seoCanonical,
+            'offers' => [
+                '@type' => 'Offer',
+                'url' => $seoCanonical,
+                'price' => (string) $contactLens->final_price,
+                'priceCurrency' => 'SAR',
+                'availability' => $contactLens->isInStock()
+                    ? 'https://schema.org/InStock'
+                    : 'https://schema.org/OutOfStock',
+                'itemCondition' => 'https://schema.org/NewCondition',
+            ],
+        ];
+
+        if (filled($contactLens->sku)) {
+            $schema['sku'] = $contactLens->sku;
+        }
+        if ($seoImage) {
+            $schema['image'] = [$seoImage];
+        }
+        if ($contactLens->brand) {
+            $schema['brand'] = ['@type' => 'Brand', 'name' => (string) $contactLens->brand->name];
+        }
+        if ($contactLens->totalReviews() > 0 && $contactLens->averageRating() > 0) {
+            $schema['aggregateRating'] = [
+                '@type' => 'AggregateRating',
+                'ratingValue' => (string) round($contactLens->averageRating(), 2),
+                'reviewCount' => (string) $contactLens->totalReviews(),
+            ];
+        }
+    @endphp
+    <script type="application/ld+json">
+        {!! json_encode($schema, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE) !!}
+    </script>
+
+    {{-- Breadcrumb --}}
+    <script type="application/ld+json">
+        {!! json_encode(
+            [
+                '@context' => 'https://schema.org',
+                '@type' => 'BreadcrumbList',
+                'itemListElement' => [
+                    ['@type' => 'ListItem', 'position' => 1, 'name' => __('message.Home'), 'item' => url('/')],
+                    ['@type' => 'ListItem', 'position' => 2, 'name' => $seoName, 'item' => $seoCanonical],
+                ],
+            ],
+            JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE,
+        ) !!}
+    </script>
+@endsection
 
 @section('content')
     {{-- Script nécessaire pour le Modal --}}
@@ -49,6 +144,7 @@
                         {{-- MAIN IMAGE --}}
 
                         <img id="mainProductImage"
+                            alt="{{ $seoName }}"
                             src="{{ $contactLens->getPrimaryImagePath()
                                 ? asset($contactLens->getPrimaryImagePath())
                                 : asset('images/default-product.jpg') }}"
@@ -76,7 +172,7 @@
                             @foreach ($contactLens->images as $index => $image)
                                 <button onclick="setImage({{ $index + 1 }})"
                                     class="thumb border border-gray-200 rounded-sm overflow-hidden w-16 h-16 hover:border-[#212482] transition">
-                                    <img src="{{ asset($image->image) }}" class="w-full h-full object-cover">
+                                    <img src="{{ asset($image->image) }}" alt="{{ $seoName }} {{ $index + 1 }}" class="w-full h-full object-cover">
                                 </button>
                             @endforeach
                         </div>
@@ -196,6 +292,14 @@
                             @endauth
 
                         </div>
+
+                        @if (filled($contactLens->sku))
+                            {{-- SKU (same place and style as the glasses page) --}}
+                            <div
+                                class="mt-4 flex justify-between text-[9px] text-gray-400 uppercase tracking-widest font-semibold">
+                                <span>@lang('message.SKU'): {{ $contactLens->sku }}</span>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>

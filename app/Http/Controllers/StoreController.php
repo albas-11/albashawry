@@ -79,27 +79,110 @@ class StoreController extends Controller
     }
 
     // API endpoint pour récupérer les boutiques en JSON
-public function getStoresJson(Request $request)
-{
-    $locale = app()->getLocale();
+    public function getStoresJson(Request $request)
+    {
+        // Keep the booking calendars filled (adds new days when they are running out)
+        app(\App\Services\StoreScheduleBuilder::class)->extendAll();
 
-    $stores = Store::orderBy('id')->get()->map(function ($store) use ($locale) {
-        return [
-            'id'      => $store->id,
-            'name'    => $store->getTranslation('name', $locale) ?: $store->getTranslation('name', 'en'),
-            'address' => $store->getTranslation('address', $locale) ?: $store->getTranslation('address', 'en'),
-            'city'    => $store->city,
-            'country' => $store->country,
-            'phone'   => $store->phone,
-            'lat'     => $store->latitude !== null ? (float) $store->latitude : null,
-            'lng'     => $store->longitude !== null ? (float) $store->longitude : null,
-            'schedule'=> $store->schedule,
-            'is_open_now' => $store->isOpenNow(),
-            'today_hours' => $store->getTodayHours(),
-        ];
-    });
+        $locale = app()->getLocale();
 
-    return response()->json($stores);
-}
+        // Real bookings per slot: product popup (eye_exam_bookings)
+        // + standalone /eye-exam page (eye_exam_appointments).
+        // Used to fill "booked" so a slot taken from one form shows as Full in the other.
+        $taken = [];
+
+        foreach (['eye_exam_bookings', 'eye_exam_appointments'] as $table) {
+            $rows = \Illuminate\Support\Facades\DB::table($table)
+                ->select('store_id', 'booking_date', 'booking_time', \Illuminate\Support\Facades\DB::raw('COUNT(*) as total'))
+                ->where('status', '!=', 'cancelled')
+                ->whereNotNull('store_id')
+                ->groupBy('store_id', 'booking_date', 'booking_time')
+                ->get();
+
+            foreach ($rows as $row) {
+                $day = substr($row->booking_date, 0, 10);
+                $taken[$row->store_id][$day][$row->booking_time] =
+                    ($taken[$row->store_id][$day][$row->booking_time] ?? 0) + (int) $row->total;
+            }
+        }
+
+        $stores = Store::orderBy('id')->get()->map(function ($store) use ($locale, $taken) {
+            $schedule = $store->schedule;
+
+            if (is_string($schedule)) {
+                $schedule = json_decode($schedule, true);
+            }
+
+            if (is_array($schedule) && isset($schedule['days']) && is_array($schedule['days'])) {
+                $now   = $this->scheduleNow($schedule);
+                $today = $now->toDateString();
+
+                foreach ($schedule['days'] as $date => $day) {
+                    // 1) a day that already passed is closed
+                    if ($date < $today) {
+                        unset($schedule['days'][$date]);
+                        continue;
+                    }
+
+                    foreach (($day['slots'] ?? []) as $time => $slot) {
+                        if (! is_array($slot)) {
+                            continue;
+                        }
+
+                        // 2) a time that already passed today is closed
+                        if ($date === $today && $this->timeHasPassed($date, (string) $time, $now)) {
+                            unset($schedule['days'][$date]['slots'][$time]);
+                            continue;
+                        }
+
+                        // 3) real bookings count as booked (both forms)
+                        $real = $taken[$store->id][$date][$time] ?? 0;
+                        $schedule['days'][$date]['slots'][$time]['booked'] = max((int) ($slot['booked'] ?? 0), $real);
+                    }
+
+                    // a day left without any time is closed too
+                    if (empty($schedule['days'][$date]['slots'])) {
+                        unset($schedule['days'][$date]);
+                    }
+                }
+            }
+
+            return [
+                'id'      => $store->id,
+                'name'    => $store->getTranslation('name', $locale) ?: $store->getTranslation('name', 'en'),
+                'address' => $store->getTranslation('address', $locale) ?: $store->getTranslation('address', 'en'),
+                'city'    => $store->city,
+                'country' => $store->country,
+                'phone'   => $store->phone,
+                'lat'     => $store->latitude !== null ? (float) $store->latitude : null,
+                'lng'     => $store->longitude !== null ? (float) $store->longitude : null,
+                'schedule'=> $schedule,
+                'is_open_now' => $store->isOpenNow(),
+                'today_hours' => $store->getTodayHours(),
+            ];
+        });
+
+        return response()->json($stores);
+    }
+
+    /** "now" in the store's own timezone (Asia/Riyadh if missing or invalid) */
+    private function scheduleNow(array $schedule): \Carbon\Carbon
+    {
+        try {
+            return \Carbon\Carbon::now($schedule['timezone'] ?? 'Asia/Riyadh');
+        } catch (\Throwable $e) {
+            return \Carbon\Carbon::now('Asia/Riyadh');
+        }
+    }
+
+    /** true when this date + time is already in the past */
+    private function timeHasPassed(string $date, string $time, \Carbon\Carbon $now): bool
+    {
+        try {
+            return \Carbon\Carbon::parse("{$date} {$time}", $now->getTimezone())->lte($now);
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
 
 }

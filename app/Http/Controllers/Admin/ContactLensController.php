@@ -9,9 +9,129 @@ use App\Models\ContactLens;
 use App\Models\Image;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class ContactLensController extends Controller
 {
+    /* ==================== SEO + PRODUCT CODE ==================== */
+
+    /** Validation rules of the SEO fields (all optional) */
+    private function seoRules(?int $ignoreId = null): array
+    {
+        return [
+            'slug' => [
+                'nullable',
+                'string',
+                'max:255',
+                'regex:/^[\pL\pN]+(?:-[\pL\pN]+)*$/u',
+                Rule::unique('contact_lenses', 'slug')->ignore($ignoreId),
+            ],
+            'seo_title_en' => 'nullable|string|max:255',
+            'seo_title_ar' => 'nullable|string|max:255',
+            'seo_description_en' => 'nullable|string|max:500',
+            'seo_description_ar' => 'nullable|string|max:500',
+            'canonical_url' => 'nullable|url|max:255',
+        ];
+    }
+
+    /** Product code: optional, but unique when filled */
+    private function skuRules(?int $ignoreId = null): array
+    {
+        return [
+            'sku' => [
+                'nullable',
+                'string',
+                'max:100',
+                Rule::unique('contact_lenses', 'sku')->ignore($ignoreId),
+            ],
+        ];
+    }
+
+    /** SEO columns to save (the slug is handled separately) */
+    private function seoPayload(Request $request): array
+    {
+        // Only filled translations are saved: an empty value falls back to the lens name / description.
+        $onlyFilled = fn(array $translations) => array_filter($translations, fn($v) => filled($v));
+
+        return [
+            'seo_title' => $onlyFilled([
+                'en' => $request->seo_title_en,
+                'ar' => $request->seo_title_ar,
+            ]),
+            'seo_description' => $onlyFilled([
+                'en' => $request->seo_description_en,
+                'ar' => $request->seo_description_ar,
+            ]),
+            'canonical_url' => $request->canonical_url ?: null,
+            'seo_noindex' => $request->boolean('seo_noindex'),
+        ];
+    }
+
+    /** Form-only SEO inputs that are not columns */
+    private function withoutSeoInputs(array $data): array
+    {
+        unset(
+            $data['seo_title_en'],
+            $data['seo_title_ar'],
+            $data['seo_description_en'],
+            $data['seo_description_ar'],
+            $data['images']
+        );
+
+        return $data;
+    }
+
+    /** Unique slug, suffixed when needed. Arabic letters are kept. */
+    private function uniqueSlug(?string $value, ?int $ignoreId = null): ?string
+    {
+        $base = Str::slug((string) $value, '-', null);
+
+        if ($base === '') {
+            return null;
+        }
+
+        // A purely numeric slug would clash with the /products/contact-lenses/{id} URLs
+        if (ctype_digit($base)) {
+            $base .= '-l';
+        }
+
+        $slug = $base;
+        $i = 2;
+
+        while (
+            ContactLens::withTrashed()
+                ->where('slug', $slug)
+                ->when($ignoreId, fn($q) => $q->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $slug = $base . '-' . $i++;
+        }
+
+        return $slug;
+    }
+
+    /** Saves uploaded images the same way store() always did */
+    private function saveImages(Request $request, ContactLens $lens): void
+    {
+        if (! $request->hasFile('images')) {
+            return;
+        }
+
+        $hasImages = $lens->images()->exists();
+
+        foreach ($request->file('images') as $index => $image) {
+            $filename = time() . '_' . $index . '_' . $image->getClientOriginalName();
+            $image->move(public_path('images/lenses'), $filename);
+
+            $lens->images()->create([
+                'image'      => 'images/lenses/' . $filename,
+                'is_primary' => ! $hasImages && $index === 0,
+                'order'      => $index,
+            ]);
+        }
+    }
+
 
     public function index()
     {
@@ -84,65 +204,63 @@ public function store(Request $request)
 {
     // 1. Validate the data
     $validatedData = $request->validate([
-        'name'             => 'required|array',      // Assuming translatable field based on your SQL error
+        'name'             => 'required|array',
         'name.ar'          => 'required|string',
-        'name.en'          => 'nullable|string',     // Adjust language keys as needed
+        'name.en'          => 'nullable|string',
+        'name.fr'          => 'nullable|string',
 
         'description'      => 'nullable|array',
         'description.ar'   => 'nullable|string',
         'description.en'   => 'nullable|string',
+        'description.fr'   => 'nullable|string',
 
         'water_content'    => 'nullable|numeric',
         'diameter'         => 'nullable|numeric',
         'convexity'        => 'nullable|numeric',
-        
-        'price'            => 'required|numeric|min:0',  // <--- This fixes your error
+
+        'price'            => 'required|numeric|min:0',
         'discount_price'   => 'nullable|numeric|lt:price',
-        
+
         'stock'            => 'required|integer|min:0',
-        'type'             => 'required|string', 
+        'type'             => 'required|string',
         'duration_of_use'  => 'nullable|string',
         'color'            => 'nullable|string',
-        
+
         'brand_id'         => 'required|exists:brands,id',
         'is_active'        => 'nullable|boolean',
         'is_featured'      => 'nullable|boolean',
-        
+
         'images'           => 'nullable|array',
         'images.*'         => 'image|mimes:jpeg,png,jpg,webp|max:2048',
+    ] + $this->skuRules() + $this->seoRules(), [
+        'slug.regex' => __('The URL may only contain letters, numbers and hyphens.'),
     ]);
 
-    // 2. Handle default values for optional fields
+    // 2. Default values for optional fields
     if (empty($validatedData['duration_of_use'])) {
-        $validatedData['duration_of_use'] = 'daily'; // Set your default here
+        $validatedData['duration_of_use'] = 'daily';
     }
 
-    // 3. Handle checkboxes (boolean casting)
-    // Validate returns the values, but sometimes checkboxes are not sent if unchecked.
-    // However, since we used 'boolean' validation rule or just merge:
+    // 3. Checkboxes
     $validatedData['is_active'] = $request->boolean('is_active');
     $validatedData['is_featured'] = $request->boolean('is_featured');
 
-    // 4. Create the Record
+    // 4. Product code, slug and SEO fields
+    $englishName = $request->input('name.fr') ?: $request->input('name.en') ?: $request->input('name.ar');
+
+    $validatedData['sku'] = filled($request->sku) ? trim($request->sku) : null;
+    // New lens: the slug is generated from the name + code when left empty
+    $validatedData['slug'] = $this->uniqueSlug($request->slug ?: trim($englishName . ' ' . $request->sku));
+
+    $validatedData = $this->withoutSeoInputs($validatedData) + $this->seoPayload($request);
+
+    // 5. Create the record
     $lens = ContactLens::create($validatedData);
 
-    // 5. Handle Images
-    if ($request->hasFile('images')) {
-        foreach ($request->file('images') as $index => $image) {
-            $filename = time() . '_' . $index . '_' . $image->getClientOriginalName();
-            
-            // It is often better to use Storage facade, but keeping your move() logic:
-            $image->move(public_path('images/lenses'), $filename);
+    // 6. Images
+    $this->saveImages($request, $lens);
 
-            $lens->images()->create([
-                'image'      => 'images/lenses/' . $filename,
-                'is_primary' => $index === 0,
-                'order'      => $index,
-            ]);
-        }
-    }
-
-    return redirect()->route('admin.products.index') // Adjusted route name based on typical conventions
+    return redirect()->route('admin.products.index')
             ->with('success', __('Product created successfully'));
 }
 
@@ -211,23 +329,56 @@ public function store(Request $request)
     public function update(Request $request, ContactLens $contact_lens)
     {
         $data = $request->validate([
-            'name'        => 'required|string|max:255',
-            'description' => 'nullable|string',
-            'price'       => 'required|numeric',
-            'stock'       => 'nullable|integer',
-            'brand_id'    => 'nullable|exists:brands,id',
-            'category_id' => 'nullable|exists:categories,id',
-            'images.*'    => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'name'             => 'required|array',
+            'name.ar'          => 'required|string',
+            'name.en'          => 'nullable|string',
+            'name.fr'          => 'nullable|string',
+
+            'description'      => 'nullable|array',
+            'description.ar'   => 'nullable|string',
+            'description.en'   => 'nullable|string',
+            'description.fr'   => 'nullable|string',
+
+            'water_content'    => 'nullable|numeric',
+            'diameter'         => 'nullable|numeric',
+            'convexity'        => 'nullable|numeric',
+
+            'price'            => 'required|numeric|min:0',
+            'discount_price'   => 'nullable|numeric|lt:price',
+
+            'stock'            => 'required|integer|min:0',
+            'type'             => 'required|string',
+            'duration_of_use'  => 'nullable|string',
+            'color'            => 'nullable|string',
+
+            'brand_id'         => 'required|exists:brands,id',
+
+            'images'           => 'nullable|array',
+            'images.*'         => 'image|mimes:jpeg,png,jpg,webp|max:2048',
+        ] + $this->skuRules($contact_lens->id) + $this->seoRules($contact_lens->id), [
+            'slug.regex' => __('The URL may only contain letters, numbers and hyphens.'),
         ]);
+
+        if (empty($data['duration_of_use'])) {
+            $data['duration_of_use'] = 'daily';
+        }
+
+        $data['is_active'] = $request->boolean('is_active');
+
+        if ($request->has('is_featured')) {
+            $data['is_featured'] = $request->boolean('is_featured');
+        }
+
+        $data['sku'] = filled($request->sku) ? trim($request->sku) : null;
+        // On an existing lens the slug is never generated automatically:
+        // it stays NULL (URL /products/contact-lenses/{id} unchanged) until the admin fills it.
+        $data['slug'] = filled($request->slug) ? $this->uniqueSlug($request->slug, $contact_lens->id) : null;
+
+        $data = $this->withoutSeoInputs($data) + $this->seoPayload($request);
 
         $contact_lens->update($data);
 
-        if ($request->hasFile('images')) {
-            foreach ($request->file('images') as $image) {
-                $path = $image->store('contact-lenses', 'public');
-                $contact_lens->images()->create(['image' => $path]);
-            }
-        }
+        $this->saveImages($request, $contact_lens);
 
         return redirect()->route('admin.contact-lenses.edit', $contact_lens->id)
             ->with('success', __('Contact Lens updated successfully.'));

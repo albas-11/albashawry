@@ -473,6 +473,12 @@
                         'permission' => 'view_orders',
                     ],
                     [
+                        'route' => 'admin.eye-exam-appointments.index',
+                        'icon' => 'bi-calendar2-week',
+                        'label' => 'Eye Exam Appointments',
+                        'permission' => 'view_orders',
+                    ],
+                    [
                         'route' => 'admin.brands.index',
                         'icon' => 'bi-tags',
                         'label' => 'Manage Brands',

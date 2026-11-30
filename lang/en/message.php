@@ -6,6 +6,7 @@
 use SebastianBergmann\CodeCoverage\Filter;
 
 return [
+    'Eye Exam Appointments' => 'Eye Exam Appointments',
     'Pixels' => 'Pixels',
     // Navigation
 
