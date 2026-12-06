@@ -87,6 +87,7 @@ Route::get('/products/accessories/{accessory}', [AccessoryFrontController::class
 Route::prefix('products')->name('products.')->group(function () {
     Route::get('/', [ProductController::class, 'index'])->name('index');
     Route::get('/search', [ProductController::class, 'search'])->name('search');
+    Route::get('/search/suggest', [ProductController::class, 'suggest'])->middleware('throttle:60,1')->name('search.suggest');
     Route::get('/category/{slug}', [ProductController::class, 'category'])->name('category');
     Route::get('/brand/{slug}', [ProductController::class, 'brand'])->name('brand');
     Route::get('/{id}', [ProductController::class, 'show'])->name('show');

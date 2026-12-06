@@ -31,11 +31,17 @@
                 <div class="card-body p-4 pt-0">
                     <div class="row g-3">
                         <div class="col-md-6 mb-3">
-                            <label class="form-label fw-semibold small text-uppercase text-muted">@lang('admin.Category Name')</label>
-                            <input type="text" name="name" value="{{ old('name', $category->name) }}"
-                                   class="form-control bg-light border-0 py-2.5 rounded-3 @error('name') is-invalid @enderror"
-                                   placeholder="Nom de la catégorie">
-                            @error('name') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                            <label class="form-label fw-semibold small text-uppercase text-muted">@lang('admin.Name (EN)')</label>
+                            <input type="text" name="name_en" value="{{ old('name_en', $category->getTranslation('name', 'en', false)) }}"
+                                   class="form-control bg-light border-0 py-2.5 rounded-3 @error('name_en') is-invalid @enderror">
+                            @error('name_en') <div class="invalid-feedback">{{ $message }}</div> @enderror
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold small text-uppercase text-muted">@lang('admin.Name (AR)')</label>
+                            <input type="text" name="name_ar" value="{{ old('name_ar', $category->getTranslation('name', 'ar', false)) }}"
+                                   class="form-control bg-light border-0 py-2.5 rounded-3 @error('name_ar') is-invalid @enderror">
+                            @error('name_ar') <div class="invalid-feedback">{{ $message }}</div> @enderror
                         </div>
 
                         <div class="col-md-6 mb-3">
@@ -45,10 +51,14 @@
                                    placeholder="URL-friendly-name">
                         </div>
 
-                        <div class="col-12 mb-3">
-                            <label class="form-label fw-semibold small text-uppercase text-muted">@lang('admin.Description')</label>
-                            <textarea name="description" rows="4" class="form-control bg-light border-0 rounded-3"
-                                      placeholder="Bref résumé de la catégorie...">{{ old('description', $category->description) }}</textarea>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold small text-uppercase text-muted">@lang('admin.Description (EN)')</label>
+                            <textarea name="description_en" rows="4" class="form-control bg-light border-0 rounded-3">{{ old('description_en', $category->getTranslation('description', 'en', false)) }}</textarea>
+                        </div>
+
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-semibold small text-uppercase text-muted">@lang('admin.Description (AR)')</label>
+                            <textarea name="description_ar" rows="4" class="form-control bg-light border-0 rounded-3">{{ old('description_ar', $category->getTranslation('description', 'ar', false)) }}</textarea>
                         </div>
 
                         <div class="col-12">

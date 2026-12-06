@@ -1592,9 +1592,9 @@ section.category-slider-section.py-4 .container {
 <section class="brand-banner">
 
     <a
-        href="{{ route('brands.index') }}"
+        href="{{ route('eye-exam.page') }}"
         class="brand-banner-link"
-        aria-label="Brands"
+        aria-label="{{ __('eyeexam.nav_book') }}"
     >
 
         <picture class="brand-banner-picture">
@@ -1612,7 +1612,7 @@ section.category-slider-section.py-4 .container {
                 src="{{ app()->getLocale() === 'en'
                     ? asset('images/44eng.webp')
                     : asset('images/44.webp') }}"
-                alt="Brands"
+                alt="{{ __('eyeexam.nav_book') }}"
                 class="brand-banner-image"
             >
 

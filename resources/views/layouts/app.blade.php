@@ -118,6 +118,171 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 height="0" width="0" style="display:none;visibility:hidden"></iframe>
 </noscript>
 <!-- End Google Tag Manager (noscript) -->
+    @php
+        $searchCategories = \App\Models\Category::orderBy('id')->get(['id', 'name']);
+        $searchBrands = \App\Models\Brand::get(['id', 'name'])
+            ->sortBy(fn ($brand) => mb_strtolower((string) $brand->name))
+            ->values();
+    @endphp
+
+    {{-- Search popup (opened by the search icons in the header) --}}
+    <script>
+        function searchBox() {
+            return {
+                open: false,
+                q: '',
+                category: '',
+                brand: '',
+                items: [],
+                total: 0,
+                loading: false,
+                searched: false,
+                timer: null,
+                controller: null,
+
+                openBox() {
+                    this.open = true;
+                    this.$nextTick(() => this.$refs.q.focus());
+                },
+
+                // wait a moment after the last key before asking the server
+                queue() {
+                    clearTimeout(this.timer);
+                    this.timer = setTimeout(() => this.fetchItems(), 250);
+                },
+
+                async fetchItems() {
+                    const q = this.q.trim();
+
+                    if (q.length < 2) {
+                        this.items = [];
+                        this.total = 0;
+                        this.searched = false;
+                        this.loading = false;
+                        return;
+                    }
+
+                    if (this.controller) this.controller.abort();
+                    this.controller = new AbortController();
+                    this.loading = true;
+
+                    try {
+                        const params = new URLSearchParams({ q: q, category: this.category, brand: this.brand });
+                        const res = await fetch('{{ route('products.search.suggest') }}?' + params.toString(), {
+                            headers: { 'Accept': 'application/json' },
+                            signal: this.controller.signal
+                        });
+                        const data = await res.json();
+                        this.items = data.items || [];
+                        this.total = data.total || 0;
+                        this.searched = true;
+                        this.loading = false;
+                    } catch (e) {
+                        if (e.name !== 'AbortError') {
+                            this.items = [];
+                            this.total = 0;
+                            this.loading = false;
+                        }
+                    }
+                },
+
+                get allUrl() {
+                    const params = new URLSearchParams({ q: this.q.trim(), category: this.category, brand: this.brand });
+                    return '{{ route('products.search') }}?' + params.toString();
+                }
+            };
+        }
+    </script>
+
+    <div x-data="searchBox()" @open-search.window="openBox()" @keydown.escape.window="open = false">
+        <div x-show="open" x-transition.opacity style="display: none;"
+            class="fixed inset-0 z-[100] flex items-start justify-center bg-black/40 backdrop-blur-sm p-4 pt-20 sm:pt-28"
+            @click.self="open = false" role="dialog" aria-modal="true" aria-label="{{ __('search.title') }}">
+
+            <div class="relative w-full max-w-xl bg-white rounded-3xl shadow-2xl p-6 sm:p-8">
+                <button type="button" @click="open = false"
+                    class="absolute top-4 ltr:right-4 rtl:left-4 w-9 h-9 rounded-full hover:bg-gray-100 flex items-center justify-center"
+                    aria-label="{{ __('search.close') }}">
+                    <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                        stroke-linecap="round">
+                        <path d="M6 6l12 12M18 6L6 18" />
+                    </svg>
+                </button>
+
+                <h2 class="text-xl font-bold text-gray-900 mb-5">{{ __('search.title') }}</h2>
+
+                <form method="GET" action="{{ route('products.search') }}" class="space-y-4">
+                    <input x-ref="q" x-model="q" @input="queue()" type="search" name="q" autocomplete="off"
+                        placeholder="{{ __('search.placeholder') }}"
+                        class="w-full bg-gray-100 border-0 rounded-full py-3 px-5 text-sm focus:ring-2 focus:ring-[#2E3192]/30">
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs text-gray-500 mb-1">{{ __('search.category') }}</label>
+                            <select name="category" x-model="category" @change="fetchItems()"
+                                class="w-full bg-gray-100 border-0 rounded-full py-3 px-5 text-sm focus:ring-2 focus:ring-[#2E3192]/30">
+                                <option value="">{{ __('search.all_categories') }}</option>
+                                @foreach ($searchCategories as $searchCategory)
+                                    <option value="{{ $searchCategory->id }}">{{ $searchCategory->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs text-gray-500 mb-1">{{ __('search.brand') }}</label>
+                            <select name="brand" x-model="brand" @change="fetchItems()"
+                                class="w-full bg-gray-100 border-0 rounded-full py-3 px-5 text-sm focus:ring-2 focus:ring-[#2E3192]/30">
+                                <option value="">{{ __('search.all_brands') }}</option>
+                                @foreach ($searchBrands as $searchBrand)
+                                    <option value="{{ $searchBrand->id }}">{{ $searchBrand->name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                    </div>
+
+                    <button type="submit"
+                        class="w-full py-3 rounded-full bg-[#2E3192] text-white font-semibold transition hover:opacity-90">
+                        {{ __('search.submit') }}
+                    </button>
+                </form>
+
+                {{-- Live results while typing --}}
+                <div class="mt-5" x-show="q.trim().length >= 2" style="display: none;">
+                    <p class="text-sm text-gray-400 py-3" x-show="loading">{{ __('search.loading') }}</p>
+
+                    <p class="text-sm text-gray-500 py-3" x-show="searched && !loading && items.length === 0">
+                        {{ __('search.no_results') }}
+                    </p>
+
+                    <ul class="divide-y divide-gray-100 max-h-72 overflow-y-auto" x-show="items.length > 0">
+                        <template x-for="item in items" :key="item.url">
+                            <li>
+                                <a :href="item.url"
+                                    class="flex items-center gap-3 py-2 px-2 rounded-xl hover:bg-gray-50 transition">
+                                    <span class="shrink-0 w-14 h-14 rounded-lg bg-gray-50 flex items-center justify-center overflow-hidden">
+                                        <img x-show="item.image" :src="item.image" :alt="item.name"
+                                            class="w-full h-full object-contain">
+                                    </span>
+                                    <span class="flex-1 min-w-0">
+                                        <span class="block text-sm font-semibold text-gray-900 truncate" x-text="item.name"></span>
+                                        <span class="block text-xs text-gray-500 truncate" x-text="item.brand"></span>
+                                    </span>
+                                    <span class="shrink-0 text-sm font-bold text-gray-900" dir="ltr"
+                                        x-text="item.price + ' SAR'"></span>
+                                </a>
+                            </li>
+                        </template>
+                    </ul>
+
+                    <a :href="allUrl" x-show="total > items.length"
+                        class="block mt-3 text-center text-sm font-semibold text-[#2E3192] hover:underline">
+                        {{ __('search.view_all') }} (<span x-text="total"></span>)
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <header class="bg-white shadow-sm z-50 sticky top-0" x-data="{ mobileMenuOpen: false }">
         <div class="w-full px-0">
             
@@ -193,6 +358,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe>
                 </a>
 
                 <div class="flex items-center gap-3">
+                    <button type="button" @click="$dispatch('open-search')" aria-label="{{ __('search.title') }}"
+                        class="text-gray-800 p-1">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="M21 21l-4.3-4.3" />
+                        </svg>
+                    </button>
                     <a href="{{ route('cart.index') }}" class="relative text-gray-800 p-1">
                         <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" fill="currentColor" viewBox="0 0 16 16">
                             <path d="M0 1.5A.5.5 0 0 1 .5 1H2a.5.5 0 0 1 .485.379L2.89 3H14.5a.5.5 0 0 1 .491.592l-1.5 8A.5.5 0 0 1 13 12H4a.5.5 0 0 1-.491-.408L2.01 3.607 1.61 2H.5a.5.5 0 0 1-.5-.5M5 12a2 2 0 1 0 0 4 2 2 0 0 0 0-4m7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4m-7 1a1 1 0 1 1 0 2 1 1 0 0 1 0-2m7 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2" />
@@ -241,6 +414,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe>
                             {{ __('eyeexam.nav_book') }}
                         </span>
                     </a>
+
+                    {{-- Search icon (opens the search popup) --}}
+                    <button type="button" @click="$dispatch('open-search')" aria-label="{{ __('search.title') }}"
+                        class="flex items-center justify-center w-11 h-11 sm:w-12 sm:h-12 rounded-full border-2 border-gray-200 bg-white text-gray-700 transition-all duration-300 hover:border-[#2E3192] hover:text-[#2E3192] active:scale-95">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none"
+                            stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="11" cy="11" r="7" />
+                            <path d="M21 21l-4.3-4.3" />
+                        </svg>
+                    </button>
 
                     <div class="relative inline-block text-left" id="lang-dropdown-container">
                         <button onclick="toggleLangMenu()"
