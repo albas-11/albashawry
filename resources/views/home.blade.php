@@ -681,6 +681,50 @@ section.category-slider-section.py-4 .container {
 
         <div class="swiper-wrapper">
 
+            <!-- ==================================
+                 NEW SLIDE (first): Year-end offers
+                 The text and the button are part of the images.
+                 ================================== -->
+            <div class="swiper-slide">
+
+    <a
+        href="{{ route('products.sunglasses') }}"
+        class="hero-slide-link"
+        aria-label="{{ app()->getLocale() === 'en' ? 'Year-end offers: discounts up to 75%' : 'عروض نهاية العام: تخفيضات حتى 75٪' }}"
+    >
+
+        <picture class="hero-picture">
+
+            <!-- Mobile -->
+            <source
+                media="(max-width: 767px)"
+                srcset="{{ app()->getLocale() === 'en'
+                    ? asset('images/year-end-offers-mobile-eng.webp')
+                    : asset('images/year-end-offers-mobile.webp') }}"
+                width="1024"
+                height="1536"
+            >
+
+            <!-- Desktop / Tablet -->
+            <img
+                src="{{ app()->getLocale() === 'en'
+                    ? asset('images/year-end-offer-desktop-eng.webp')
+                    : asset('images/year-end-offers-desktop.webp') }}"
+                alt="{{ app()->getLocale() === 'en' ? 'Year-end offers - Al Bashawri discounts up to 75%' : 'عروض نهاية العام - تخفيضات البشاوري حتى 75٪' }}"
+                class="hero-image"
+                width="1440"
+                height="700"
+                loading="eager"
+                fetchpriority="high"
+            >
+
+        </picture>
+
+    </a>
+
+</div>
+
+
             <!-- <div class="swiper-slide">
 
                  <a
