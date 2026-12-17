@@ -1280,6 +1280,18 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe>
                     class="text-[9px] font-bold uppercase tracking-[0.3em]  order-2 md:order-1 text-center md:text-start">
                     &copy; {{ date('Y') }} Al Bashawri.
 
+                    <style>
+                        .footer-credit-link { color: #a78bfa; text-decoration: none; transition: color .2s; }
+                        .footer-credit-link:hover { color: #c4b5fd; text-decoration: underline; }
+                    </style>
+                    <span
+                        style="display:inline-block; margin-inline-start:12px; font-size:11px; font-weight:400; letter-spacing:normal; text-transform:none; color:#9ca3af;">
+                        @lang('footer.rights')
+                        <span style="margin-inline:6px; color:#4b5563;">|</span>
+                        <a href="https://grinners.ai/" target="_blank" rel="noopener noreferrer"
+                            class="footer-credit-link">@lang('footer.supervised_by')</a>
+                    </span>
+
                     <span class="block mt-2 normal-case tracking-[0.15em] text-gray-300">
                         @lang('message.Fatoora Reg. No.'): <span dir="ltr">7014970649</span>
                     </span>
