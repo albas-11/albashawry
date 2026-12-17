@@ -46,7 +46,8 @@ use App\Http\Controllers\Admin\{
     NotificationController as AdminNotification,
     SettingsController,
     EyeExamBookingController as AdminEyeExamBooking,
-    PageController as AdminPage
+    PageController as AdminPage,
+    HeroSlideController as AdminHeroSlide
 };
 
 // Client aliases 
@@ -250,6 +251,18 @@ Route::middleware(['auth', 'role:Admin|User'])->prefix('admin')->name('admin.')-
         Route::get('/', [AdminPage::class, 'index'])->name('index');
         Route::get('/{page}/edit', [AdminPage::class, 'edit'])->name('edit');
         Route::put('/{page}', [AdminPage::class, 'update'])->name('update');
+    });
+
+    // Home page slider (Admin only)
+    Route::middleware(['role:Admin'])->prefix('hero-slides')->name('hero-slides.')->group(function () {
+        Route::get('/', [AdminHeroSlide::class, 'index'])->name('index');
+        Route::get('/create', [AdminHeroSlide::class, 'create'])->name('create');
+        Route::post('/', [AdminHeroSlide::class, 'store'])->name('store');
+        Route::get('/{heroSlide}/edit', [AdminHeroSlide::class, 'edit'])->name('edit');
+        Route::put('/{heroSlide}', [AdminHeroSlide::class, 'update'])->name('update');
+        Route::delete('/{heroSlide}', [AdminHeroSlide::class, 'destroy'])->name('destroy');
+        Route::patch('/{heroSlide}/toggle', [AdminHeroSlide::class, 'toggle'])->name('toggle');
+        Route::post('/{heroSlide}/move', [AdminHeroSlide::class, 'move'])->name('move');
     });
 
     // Notifications

@@ -7,6 +7,7 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\Brand;
 use App\Models\ContactLens;
+use App\Models\HeroSlide;
 use Illuminate\Http\Request;
 
 class HomeController extends Controller
@@ -54,6 +55,9 @@ class HomeController extends Controller
             ->where('position', 'hero')
             ->orderBy('order')
             ->get();
+
+        // Home hero slider (managed from the admin dashboard)
+        $heroSlides = HeroSlide::active()->ordered()->get();
 
         $genders = ['male', 'female'];
 
@@ -105,6 +109,7 @@ class HomeController extends Controller
             ->get();
         return view('home', compact(
             'banners',
+            'heroSlides',
             'categories',
             'featuredCategories',
             'selectedCategoryId',

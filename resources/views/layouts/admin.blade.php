@@ -560,6 +560,17 @@
                     </a>
                 </div>
 
+                <div class="nav-item mb-1">
+                    <a href="{{ route('admin.hero-slides.index') }}"
+                        class="nav-link d-flex align-items-center gap-3 px-3 py-2 {{ request()->routeIs('admin.hero-slides.*') ? 'active' : '' }}"
+                        style="border-radius: 10px;">
+                        <i class="bi bi-images fs-5"
+                            style="color: {{ request()->routeIs('admin.hero-slides.*') ? '#2E3192' : '#64748b' }}; width: 20px;"></i>
+                        <span
+                            style="font-weight: {{ request()->routeIs('admin.hero-slides.*') ? '600' : '500' }}; font-size: 0.85rem;">@lang('heroslides.nav')</span>
+                    </a>
+                </div>
+
                 <div class="nav-item mb-2">
                     <a href="{{ route('admin.settings') }}"
                         class="nav-link d-flex align-items-center gap-3 px-3 py-2 {{ request()->routeIs('admin.settings') ? 'active' : '' }}"

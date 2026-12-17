@@ -675,185 +675,63 @@ section.category-slider-section.py-4 .container {
      HOME HERO SLIDER
      ========================================== -->
 
+@if ($heroSlides->isNotEmpty())
 <section class="home-hero">
 
     <div class="swiper mySwiperHero">
 
         <div class="swiper-wrapper">
 
-            <!-- ==================================
-                 NEW SLIDE (first): Year-end offers
-                 The text and the button are part of the images.
-                 ================================== -->
-            <div class="swiper-slide">
+            {{-- Slides are managed from the admin dashboard: "Home Slider" --}}
+            @foreach ($heroSlides as $heroSlide)
+                @php $slideTag = $heroSlide->link ? 'a' : 'div'; @endphp
 
-    <a
-        href="{{ route('products.sunglasses') }}"
-        class="hero-slide-link"
-        aria-label="{{ app()->getLocale() === 'en' ? 'Year-end offers: discounts up to 75%' : 'عروض نهاية العام: تخفيضات حتى 75٪' }}"
-    >
+                <div class="swiper-slide">
 
-        <picture class="hero-picture">
+                    <{{ $slideTag }}
+                        @if ($heroSlide->link) href="{{ $heroSlide->link }}" @endif
+                        class="hero-slide-link"
+                        @if ($heroSlide->altText() !== '') aria-label="{{ $heroSlide->altText() }}" @endif
+                    >
 
-            <!-- Mobile -->
-            <source
-                media="(max-width: 767px)"
-                srcset="{{ app()->getLocale() === 'en'
-                    ? asset('images/year-end-offers-mobile-eng.webp')
-                    : asset('images/year-end-offers-mobile.webp') }}"
-                width="1024"
-                height="1536"
-            >
+                        <picture class="hero-picture">
 
-            <!-- Desktop / Tablet -->
-            <img
-                src="{{ app()->getLocale() === 'en'
-                    ? asset('images/year-end-offer-desktop-eng.webp')
-                    : asset('images/year-end-offers-desktop.webp') }}"
-                alt="{{ app()->getLocale() === 'en' ? 'Year-end offers - Al Bashawri discounts up to 75%' : 'عروض نهاية العام - تخفيضات البشاوري حتى 75٪' }}"
-                class="hero-image"
-                width="1440"
-                height="700"
-                loading="eager"
-                fetchpriority="high"
-            >
+                            <!-- Mobile -->
+                            <source
+                                media="(max-width: 767px)"
+                                srcset="{{ $heroSlide->mobileImage() }}"
+                            >
 
-        </picture>
+                            <!-- Desktop / Tablet -->
+                            <img
+                                src="{{ $heroSlide->desktopImage() }}"
+                                alt="{{ $heroSlide->altText() }}"
+                                class="hero-image"
+                                @if ($loop->first) loading="eager" fetchpriority="high" @else loading="lazy" @endif
+                            >
 
-    </a>
+                        </picture>
 
-</div>
+                    </{{ $slideTag }}>
 
-
-            <!-- <div class="swiper-slide">
-
-                 <a
-                    href="#latest-products"
-                    class="hero-slide-link"
-                    aria-label="Latest Products"
-                >
-
-                    <picture class="hero-picture">
-
-                        <source
-                            media="(max-width: 767px)"
-                            srcset="{{ app()->getLocale() === 'en'
-                                ? asset('images/mob11.webp')
-                                : asset('images/1mob.webp') }}"
-                        >
-
-                        <img
-                            src="{{ app()->getLocale() === 'en'
-                                ? asset('images/11.webp')
-                                : asset('images/1.webp') }}"
-                            alt="Latest Products"
-                            class="hero-image"
-                            width="1920"
-                            height="700"
-                            fetchpriority="high"
-                            loading="eager"
-                        >
-
-                    </picture>
-
-                </a> 
-
-            </div> -->
-
-
-            <!-- ==================================
-                 SLIDE 2
-                 ================================== -->
-            <div class="swiper-slide">
-
-                <a
-                    href="{{ route('products.sunglasses') }}"
-                    class="hero-slide-link"
-                    aria-label="Sunglasses"
-                >
-
-                    <picture class="hero-picture">
-
-                        <!-- Mobile -->
-                        <source
-                            media="(max-width: 767px)"
-                            srcset="{{ app()->getLocale() === 'en'
-                                ? asset('images/mob22.webp')
-                                : asset('images/2mob.webp') }}"
-                        >
-
-                        <!-- Desktop / Tablet -->
-                        <img
-                            src="{{ app()->getLocale() === 'en'
-                                ? asset('images/22.webp')
-                                : asset('images/2.webp') }}"
-                            alt="Sunglasses"
-                            class="hero-image"
-                            loading="lazy"
-                        >
-
-                    </picture>
-
-                </a>
-
-            </div>
-
-
-            <!-- ==================================
-                 SLIDE 3
-                 ================================== -->
-            <div class="swiper-slide">
-
-                <a
-                    href="{{ route('products.eyeglasses') }}"
-                    class="hero-slide-link"
-                    aria-label="Prescription Eyeglasses"
-                >
-
-                    <picture class="hero-picture">
-
-                        <!-- Mobile -->
-                        <source
-                            media="(max-width: 767px)"
-                            srcset="{{ app()->getLocale() === 'en'
-                                ? asset('images/mob33.webp')
-                                : asset('images/3mob.webp') }}"
-                        >
-
-                        <!-- Desktop / Tablet -->
-                        <img
-                            src="{{ app()->getLocale() === 'en'
-                                ? asset('images/33.webp')
-                                : asset('images/3.webp') }}"
-                            alt="Prescription Eyeglasses"
-                            class="hero-image"
-                            loading="lazy"
-                        >
-
-                    </picture>
-
-                </a>
-
-            </div>
+                </div>
+            @endforeach
 
         </div>
 
+        @if ($heroSlides->count() > 1)
+            <!-- Pagination -->
+            <div class="swiper-pagination"></div>
 
-        <!-- ==================================
-             PAGINATION
-             ================================== -->
-        <div class="swiper-pagination"></div>
-
-
-        <!-- ==================================
-             NAVIGATION
-             ================================== -->
-        <div class="swiper-button-next hidden md:flex"></div>
-        <div class="swiper-button-prev hidden md:flex"></div>
+            <!-- Navigation -->
+            <div class="swiper-button-next hidden md:flex"></div>
+            <div class="swiper-button-prev hidden md:flex"></div>
+        @endif
 
     </div>
 
 </section>
+@endif
 
 <style>
 
@@ -2398,23 +2276,31 @@ section.category-slider-section.py-4 .container {
             }
         });
 
-        // Hero slider with fade effect
-        new Swiper(".mySwiperHero", {
-            loop: true,
-            effect: "fade",
-            autoplay: {
-                delay: 3500,
-                disableOnInteraction: false,
-            },
-            pagination: {
-                el: ".swiper-pagination",
-                clickable: true,
-            },
-            navigation: {
-                nextEl: ".swiper-button-next",
-                prevEl: ".swiper-button-prev",
-            },
-        });
+        // Hero slider with fade effect (slides come from the admin dashboard)
+        (function () {
+            var heroEl = document.querySelector(".mySwiperHero");
+            if (!heroEl) return;
+
+            var hasMany = heroEl.querySelectorAll(".swiper-slide").length > 1;
+
+            new Swiper(heroEl, {
+                loop: hasMany,
+                effect: "fade",
+                allowTouchMove: hasMany,
+                autoplay: hasMany ? {
+                    delay: 3500,
+                    disableOnInteraction: false,
+                } : false,
+                pagination: {
+                    el: ".mySwiperHero .swiper-pagination",
+                    clickable: true,
+                },
+                navigation: {
+                    nextEl: ".mySwiperHero .swiper-button-next",
+                    prevEl: ".mySwiperHero .swiper-button-prev",
+                },
+            });
+        })();
 
         // Banners slider
         new Swiper('.hero-swiper', {
